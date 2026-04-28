@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 type ProjectConfig = {
   testAnalysisFile: string;
@@ -47,9 +50,19 @@ const browserProjects = projectConfig.browsers.map((browser) => {
         : browser === 'webkit'
           ? 'Desktop Safari'
           : 'Desktop Edge';
+  // Em headed o sidebar do Twygo é responsivo: se a janela do browser real
+  // for menor que o viewport configurado, o menu lateral colapsa e os links
+  // (ex.: Aparência) somem do DOM. Forçamos o tamanho da janela para casar
+  // com o viewport — vale para Chromium; nos demais browsers viewport basta.
   return {
     name: browser,
-    use: { ...devices[deviceKey] },
+    use: {
+      ...devices[deviceKey],
+      launchOptions:
+        browser === 'chromium'
+          ? { args: ['--window-size=1600,1000', '--window-position=0,0'] }
+          : undefined,
+    },
   };
 });
 
@@ -73,7 +86,7 @@ export default defineConfig({
     trace: projectConfig.performance.enableTracing ? 'retain-on-failure' : 'off',
     video: projectConfig.performance.enableVideo ? 'retain-on-failure' : 'off',
     screenshot: projectConfig.reporting.screenshotsOnFailure ? 'only-on-failure' : 'off',
-    viewport: { width: 1280, height: 720 },
+    viewport: { width: 1600, height: 1000 },
     ignoreHTTPSErrors: true,
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
